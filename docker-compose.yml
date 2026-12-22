@@ -1,0 +1,65 @@
+
+services:
+  # SQLite database file is stored in ./data on the host.
+  backend-spring:
+    build:
+      context: ./backend/nyaysetu-backend
+      dockerfile: Dockerfile
+    container_name: spring-service
+    depends_on:
+      backend-python:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    environment:
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
+      - NYAYSETU_DB_URL=jdbc:sqlite:/data/nyaysetu.db
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma3:1b}
+      - AI_PROVIDER=${AI_PROVIDER:-ollama}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - PII_NER_URL=${PII_NER_URL:-http://backend-python:8001/internal/pii/entities}
+      - JWT_SECRET=${JWT_SECRET:-nyaysetu-local-development-secret-change-before-deployment}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost}
+      - JAVA_TOOL_OPTIONS=-Xmx512m -Xms256m
+    mem_limit: 768M
+    restart: always
+
+  # Optional local NLP/PII service; the chatbot itself uses Ollama.
+  backend-python:
+    build:
+      context: ./nlp-orchestrator
+      dockerfile: Dockerfile
+    container_name: python-service
+    ports:
+      - "8001:8001"
+    environment:
+      - ENV=production
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - GOOGLE_GEMINI_API_KEY=${GOOGLE_GEMINI_API_KEY:-}
+      - PII_NER_MODEL=${PII_NER_MODEL:-ai4bharat/IndicNER}
+      # Keep this aligned with FRONTEND_URL; set both explicitly in .env when needed.
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-http://localhost}
+    mem_limit: 2G
+    restart: always
+
+  # Frontend (React + Nginx)
+  frontend-react:
+    build:
+      context: ./frontend/nyaysetu-frontend
+      dockerfile: Dockerfile
+    container_name: react-app
+    ports:
+      - "80:80"
+    mem_limit: 128M
+    depends_on:
+      - backend-spring
+      - backend-python
+    restart: always
+
+networks:
+  default:
+    name: app-network

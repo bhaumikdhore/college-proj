@@ -1,0 +1,150 @@
+# Server Configuration
+server.port=8080
+# Trust reverse proxy headers (X-Forwarded-For, etc.) — required on Render for correct client IP
+server.forward-headers-strategy=NATIVE
+# Removed context-path - endpoints are already prefixed with /api in controllers
+# server.servlet.context-path=/api
+
+# Application Name
+spring.application.name=nyaysetu-backend
+
+# ============================================
+# STARTUP OPTIMIZATION (Render Cold Start Fix)
+# ============================================
+# Delay bean creation until first needed — cuts boot time significantly
+spring.main.lazy-initialization=true
+
+# SQLite database file; no database server or credentials are required.
+spring.datasource.url=${NYAYSETU_DB_URL:jdbc:sqlite:${user.home}/nyaysetu.db}
+spring.datasource.username=
+spring.datasource.password=
+spring.datasource.driver-class-name=org.sqlite.JDBC
+
+spring.datasource.hikari.maximum-pool-size=1
+spring.datasource.hikari.connection-init-sql=PRAGMA foreign_keys=ON
+
+# JPA Configuration
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=${SHOW_SQL:false}
+spring.jpa.properties.hibernate.dialect=org.hibernate.community.dialect.SQLiteDialect
+spring.jpa.properties.hibernate.format_sql=true
+
+
+# JWT Configuration
+jwt.secret=${JWT_SECRET:nyaysetu-2024-secure-jwt-signing-key-minimum-256-bits-required}
+jwt.expiration=${JWT_EXPIRATION_MS:86400000}
+
+# CORS Configuration
+# Ensure no trailing slashes in your environment variables if possible, though Spring usually handles it
+cors.allowed.origins=${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:4174,http://localhost:3000}
+
+# File Upload Configuration
+spring.servlet.multipart.enabled=true
+
+# Max upload size limit (200MB) chosen to balance performance and usability
+spring.servlet.multipart.max-file-size=200MB
+spring.servlet.multipart.max-request-size=200MB
+
+# Google Gemini AI Configuration (NOT USED - Using local fake AI instead)
+# gemini.api.key=${GEMINI_API_KEY:}
+gemini.model=gemini-1.5-flash
+
+# File Storage
+file.upload-dir=uploads
+
+# SMTP Configuration (for email verification)
+spring.mail.host=${SMTP_HOST:smtp.gmail.com}
+spring.mail.port=${SMTP_PORT:587}
+spring.mail.username=${SMTP_USERNAME:}
+spring.mail.password=${SMTP_PASSWORD:}
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+# Frontend Configuration
+app.frontend.url=${FRONTEND_URL:http://localhost:5173}
+app.password-reset.token-validity=1800000
+
+# AI Service Configuration (Google Gemini)
+gemini.api.key=${GEMINI_API_KEY:}
+openai.api.key=${OPENAI_API_KEY:your-openai-api-key-here}
+
+# Ollama Configuration (Local AI)
+ollama.base.url=${OLLAMA_BASE_URL:http://localhost:11434}
+ollama.model=${OLLAMA_MODEL:gemma3:1b}
+ai.provider=${AI_PROVIDER:ollama}
+
+# Actuator Configuration
+management.endpoints.web.exposure.include=health,info
+management.endpoint.health.show-details=always
+
+# Logging
+logging.level.com.nyaysetu=INFO
+# Debug Logging for Troubleshooting 404
+logging.level.org.springframework.web=DEBUG
+logging.level.org.springframework.security=DEBUG
+logging.level.org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping=TRACE
+
+
+# ============================================
+# AZURE AI CONFIGURATION (Vakil-Friend System)
+# ============================================
+
+# Azure OpenAI Configuration for Chat-First Filing
+azure.openai.endpoint=${AZURE_OPENAI_ENDPOINT:https://uaenorth.api.cognitive.microsoft.com/}
+azure.openai.api.key=${AZURE_OPENAI_API_KEY:}
+azure.openai.deployment.name=${AZURE_OPENAI_DEPLOYMENT:nyay-gpt}
+
+# Azure Document Intelligence for Evidence Verification
+azure.document.intelligence.api.key=${AZURE_DOCUMENT_INTELLIGENCE_KEY:}
+azure.document.intelligence.endpoint=${AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT:}
+
+# Chat Session Configuration
+chat.session.timeout.minutes=30
+chat.max.messages.per.session=100
+
+# ============================================
+# GROQ AI CONFIGURATION (Free, Fast Llama API)
+# ============================================
+# Get your free API key at: https://console.groq.com
+groq.api.key=${GROQ_API_KEY:}
+groq.model=llama-3.1-8b-instant
+pii.sanitizer.strict-mode=true
+pii.sanitizer.ner-url=${PII_NER_URL:http://localhost:8001/internal/pii/entities}
+
+# ============================================
+# BHASHINI CONFIGURATION (National Language Translation Mission)
+# ============================================
+# API for IndicTrans2 and ASR
+bhashini.api.key=${BHASHINI_API_KEY:}
+bhashini.user.id=${BHASHINI_USER_ID:}
+bhashini.pipeline.id=${BHASHINI_PIPELINE_ID:}
+bhashini.url=https://dhruva-api.bhashini.gov.in/services/inference/pipeline
+
+# ============================================
+# LAWGPT RAG MICROSERVICE
+# ============================================
+# Python FastAPI service for legal document retrieval (FAISS + bge-m3)
+lawgpt.service.url=${LAWGPT_SERVICE_URL:http://localhost:8001}
+lawgpt.service.url=${LAWGPT_SERVICE_URL:http://localhost:8001}
+lawgpt.service.url=http://localhost:8001
+
+# ============================================
+# GOOGLE OAUTH 2.0 CONFIGURATION
+# ============================================
+# Required for the "Sign in with Google" feature on the Login page.
+#
+# Setup steps:
+#   1. Go to https://console.cloud.google.com/apis/credentials
+#   2. Create (or select) a project.
+#   3. Enable the Google Identity / People API.
+#   4. Create OAuth 2.0 credentials (Application type: Web application).
+#   5. Under "Authorised redirect URIs" add:
+#        http://localhost:8080/login/oauth2/code/google   (local dev)
+#        https://<your-domain>/login/oauth2/code/google  (production)
+#   6. Copy the Client ID and Client Secret into your environment:
+#        export GOOGLE_CLIENT_ID=<your-client-id>
+#        export GOOGLE_CLIENT_SECRET=<your-client-secret>
+#
+app.oauth.google.enabled=${GOOGLE_OAUTH_ENABLED:false}
+google.oauth.client-id=${GOOGLE_CLIENT_ID:}
+google.oauth.client-secret=${GOOGLE_CLIENT_SECRET:}
